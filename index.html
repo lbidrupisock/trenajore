@@ -198,53 +198,62 @@ function render() {
   const pg = prog[L.name] || {};
   const known = L.words.filter(w => pg[key(w)] === 'ok');
   const seen = L.words.filter(w => pg[key(w)] === 'ok' || pg[key(w)] === 'er');
-  h += `<div class="card"><div class="stat"><b>Выученные слова: ${known.length} из ${L.words.length}</b><button class="chip" data-a="reset">Сбросить прогресс</button></div>` +(seen.length ? <div class="map"> + seen.map(w => <span class="${pg[key(w)]}">${esc(w.pre + w.a + w.post)}</span>).join('') + </div> : '') +
-(errN ? <div class="acts" style="margin-top:12px"><button class="pri" data-a="drill">Отработать ошибки (${errN})</button></div> : '') +
-<p class="hint">${seen.length ? 'Зелёные — отвечали верно, красные — были ошибки (показано верное написание).' : 'Пока пусто: слова появятся здесь после первого ответа.'}</p></div>;
-$('#app').innerHTML = h;
-}
-document.addEventListener('click', e => {
-const b = e.target.closest('[data-a]');
-if (!b || b.disabled) return;
-const a = b.dataset.a, v = b.dataset.v;
-if (a === 'drill') { startRound(true); render(); }
-else if (a === 'tag') { tag = v; round = null; render(); }
-else if (a === 'size') { size = +v; round = null; render(); }
-else if (a === 'ans') answer(v);
-else if (a === 'idk') answer(null);
-else if (a === 'next') next();
-else if (a === 'reset') { delete prog[cur().name]; save(); render(); }
-});
-document.addEventListener('change', e => {
-if (e.target.id === 'ls') {
-curId = e.target.value;
-tag = 'Все';
-round = null;
-render();
-}
-});
-document.addEventListener('keydown', e => {
-if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
-if (e.key === 'Enter') { e.preventDefault(); next(); return; }
-if (!round || round.ans !== undefined || round.i >= round.q.length) return;
-const o = round.q[round.i].o.find(x => x.toLowerCase() === e.key.toLowerCase());
-if (o) answer(o);
-});
-async function init() {
-try {
-if (!GOOGLE_SHEET_CSV_URL || !GOOGLE_SHEET_CSV_URL.startsWith('http')) throw new Error('No URL');
-const url = GOOGLE_SHEET_CSV_URL + (GOOGLE_SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
-const res = await fetch(url);
-if (!res.ok) throw new Error('HTTP ' + res.status);
-const csvText = await res.text();
-const parsed = buildLists(parseCSV(csvText));
-if (parsed.length) lists = parsed;
-else throw new Error('Empty');
-} catch (e) {
-lists = buildLists(FALLBACK_DATA);
-}
-curId = lists.length ? lists[0].id : null;
-render();
-}
-init();
+  h += `<div class="card"><div class="stat"><b>Выученные слова: ${known.length} из ${L.words.length}</b><button class="chip" data-a="reset">Сбросить прогресс</button></div>` +
+    (seen.length ? `<div class="map">` + seen.map(w => `<span class="${pg[key(w)]}">${esc(w.pre + w.a + w.post)}</span>`).join('') + `</div>` : '') +
+    (errN ? `<div class="acts" style="margin-top:12px"><button class="pri" data-a="drill">Отработать ошибки (${errN})</button></div>` : '') +
+    `<p class="hint">${seen.length ? 'Зелёные — отвечали верно, красные — были ошибки (показано верное написание).' : 'Пока пусто: слова появятся здесь после первого ответа.'}</p></div>`;
 
+  $('#app').innerHTML = h;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'drill') { startRound(true); render(); }
+  else if (a === 'tag') { tag = v; round = null; render(); }
+  else if (a === 'size') { size = +v; round = null; render(); }
+  else if (a === 'ans') answer(v);
+  else if (a === 'idk') answer(null);
+  else if (a === 'next') next();
+  else if (a === 'reset') { delete prog[cur().name]; save(); render(); }
+});
+
+document.addEventListener('change', e => {
+  if (e.target.id === 'ls') {
+    curId = e.target.value;
+    tag = 'Все';
+    round = null;
+    render();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter') { e.preventDefault(); next(); return; }
+  if (!round || round.ans !== undefined || round.i >= round.q.length) return;
+  const o = round.q[round.i].o.find(x => x.toLowerCase() === e.key.toLowerCase());
+  if (o) answer(o);
+});
+
+async function init() {
+  try {
+    if (!GOOGLE_SHEET_CSV_URL || !GOOGLE_SHEET_CSV_URL.startsWith('http')) throw new Error('No URL');
+    const url = GOOGLE_SHEET_CSV_URL + (GOOGLE_SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const csvText = await res.text();
+    const parsed = buildLists(parseCSV(csvText));
+    if (parsed.length) lists = parsed;
+    else throw new Error('Empty');
+  } catch (e) {
+    lists = buildLists(FALLBACK_DATA);
+  }
+  curId = lists.length ? lists[0].id : null;
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
