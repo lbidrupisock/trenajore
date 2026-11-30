@@ -53,7 +53,6 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
 <h1>Тренажёр слов</h1>
 <div class="tabs" id="tabs"></div>
 <div id="app"></div>
-<p class="hint" id="cloud" style="text-align:center"></p>
 </main>
 <script>
 const KEY = 'slovo_trainer_v1';
@@ -110,19 +109,7 @@ function norm(l) {
   delete l.opts; return l;
 }
 S.lists.forEach(l => norm(l));
-const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-let cloudTimer = null;
-const save = () => {
-  S.ts = Date.now(); saveLocal();
-  if (window.cloudPush) { clearTimeout(cloudTimer); cloudTimer = setTimeout(() => { cloudTimer = null; window.cloudPush(); }, 800); }
-};
-window.cloudApi = {
-  get: () => S,
-  apply: d => { S = d; S.lists.forEach(l => norm(l)); if (!S.lists.some(l => l.id === S.cur)) S.cur = S.lists[0].id; round = null; saveLocal(); render(); }
-};
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && cloudTimer && window.cloudPush) { clearTimeout(cloudTimer); cloudTimer = null; window.cloudPush(); }
-});
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const cur = () => S.lists.find(l => l.id === S.cur) || S.lists[0];
 
 let view = 'train', round = null, size = 10, tag = 'Все', unlocked = false;
@@ -196,7 +183,7 @@ function rEdit() {
 <p class="hint">Формат строки: <code>пр[е/и]красный | Группа | Пояснение</code>. В квадратных скобках варианты ответа через слэш: первый — правильный, остальные — неверные (на кнопках они идут по алфавиту). Вариантов может быть сколько угодно, и это могут быть несколько букв, например <code>[ть/тся]</code>. Группа и пояснение необязательны; по группам можно фильтровать слова.</p>
 <button class="pri" data-a="edSave">Сохранить</button><span id="msg"></span></div>
 <div class="card"><b>Перенос и резервная копия</b>
-<p class="hint">Данные автоматически сохраняются в облаке и подгружаются на любом устройстве. JSON — это дополнительная резервная копия списков.</p>
+<p class="hint">Данные хранятся в этом браузере. Чтобы перенести списки на другое устройство, скопируйте JSON и вставьте его там.</p>
 <textarea id="bk" rows="4" spellcheck="false" placeholder="JSON со списками"></textarea>
 <div class="row" style="margin-top:8px"><button data-a="pinChange">Сменить ПИН</button><button data-a="exp">Показать JSON</button><button data-a="imp">Импортировать</button></div><span id="msg2" class="hint"></span></div>`;
 }
@@ -273,60 +260,6 @@ document.addEventListener('keydown', e => {
   if (o) answer(o);
 });
 render();
-</script>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-  import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyBxs-65zH2G-LZHDXimdonftbipKKDF4v0",
-    authDomain: "trenjorik.firebaseapp.com",
-    projectId: "trenjorik",
-    storageBucket: "trenjorik.firebasestorage.app",
-    messagingSenderId: "631813353561",
-    appId: "1:631813353561:web:7980f603fcaf8d94f20148"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const ref = doc(db, "trainer", "main");
-  const status = t => { const e = document.getElementById("cloud"); if (e) e.textContent = t; };
-
-  window.cloudPush = async () => {
-    const S = window.cloudApi.get();
-    try {
-      status("☁ Сохраняю…");
-      await setDoc(ref, { data: JSON.stringify(S), ts: S.ts || Date.now() });
-      status("☁ Сохранено в облаке");
-    } catch (e) {
-      console.error(e);
-      status("☁ Не удалось сохранить в облако — данные пока только в этом браузере");
-    }
-  };
-
-  (async () => {
-    status("☁ Загружаю из облака…");
-    try {
-      const snap = await getDoc(ref);
-      const local = window.cloudApi.get();
-      if (snap.exists()) {
-        const r = snap.data();
-        if ((r.ts || 0) > (local.ts || 0)) {
-          window.cloudApi.apply(JSON.parse(r.data));
-          status("☁ Данные загружены из облака");
-        } else if ((local.ts || 0) > (r.ts || 0)) {
-          await window.cloudPush();
-        } else {
-          status("☁ Сохранено в облаке");
-        }
-      } else {
-        await window.cloudPush();
-      }
-    } catch (e) {
-      console.error(e);
-      status("☁ Облако недоступно — данные сохраняются только в этом браузере");
-    }
-  })();
 </script>
 </body>
 </html>
